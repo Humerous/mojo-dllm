@@ -103,3 +103,32 @@ def test_invalid_tag(tmp_path: Path) -> None:
     assert "tag must look like vX.Y.Z: 1.2.3" in (
         result.stdout + result.stderr
     )
+
+def test_missing_project_section(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    (root / "pyproject.toml").write_text("")
+    result = run_check(root)
+    assert result.returncode == 1
+    assert result.stderr.startswith("pyproject.toml:")
+    assert "agree" not in result.stdout
+
+
+def test_missing_lock_package(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    (root / "uv.lock").write_text("package = []\n")
+    result = run_check(root)
+    assert result.returncode == 1
+    assert result.stderr.startswith("uv.lock:")
+    assert "agree" not in result.stdout
+
+
+def test_duplicate_mojo_version(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    (root / "src/main.mojo").write_text(
+        'comptime VERSION = "1.2.3"\n'
+        'comptime VERSION = "1.2.3"\n'
+    )
+    result = run_check(root)
+    assert result.returncode == 1
+    assert result.stderr.startswith("src/main.mojo:")
+    assert "agree" not in result.stdout
